@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlatformRouterStable かんたん説明書</title>
+  <style>
+    :root {
+      --bg: #0d1224;
+      --panel: #151d36;
+      --panel2: #1b2647;
+      --text: #eef3ff;
+      --sub: #c8d2ee;
+      --line: #33426f;
+      --accent: #9fc0ff;
+      --warn: #ffd38c;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif;
+      background: linear-gradient(180deg, #0a1020 0%, #101732 100%);
+      color: var(--text);
+      line-height: 1.8;
+    }
+
+    .wrap {
+      width: min(1000px, calc(100% - 28px));
+      margin: 0 auto;
+      padding: 28px 0 60px;
+    }
+
+    .box {
+      background: rgba(21, 29, 54, 0.94);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 22px;
+      margin-bottom: 20px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.22);
+    }
+
+    h1, h2 {
+      margin-top: 0;
+      line-height: 1.35;
+    }
+
+    h1 {
+      font-size: 1.9rem;
+      margin-bottom: 10px;
+    }
+
+    h2 {
+      font-size: 1.25rem;
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    p {
+      margin: 0 0 12px;
+      color: var(--sub);
+    }
+
+    strong { color: var(--text); }
+
+    ul {
+      margin: 0;
+      padding-left: 1.2rem;
+      color: var(--sub);
+    }
+
+    li + li {
+      margin-top: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      overflow: hidden;
+      border-radius: 12px;
+      font-size: 0.97rem;
+    }
+
+    th, td {
+      border: 1px solid var(--line);
+      padding: 12px 14px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      width: 34%;
+      background: var(--panel2);
+      color: var(--text);
+    }
+
+    td {
+      background: #11192f;
+      color: var(--sub);
+    }
+
+    .lead {
+      font-size: 1.04rem;
+    }
+
+    .note {
+      margin-top: 10px;
+      padding: 12px 14px;
+      background: rgba(255, 211, 140, 0.08);
+      border: 1px solid rgba(255, 211, 140, 0.28);
+      border-radius: 12px;
+      color: var(--sub);
+    }
+
+    .small {
+      font-size: 0.93rem;
+    }
+
+    @media (max-width: 700px) {
+      .wrap {
+        width: min(100% - 18px, 1000px);
+        padding-top: 18px;
+      }
+
+      .box {
+        padding: 16px;
+      }
+
+      h1 {
+        font-size: 1.55rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="box">
+      <h1>PlatformRouterStable かんたん説明書</h1>
+      <p class="lead">
+        このギミックは、<strong>参加した人の環境を見て、決めた部屋へ自動で振り分ける</strong>ためのものです。
+      </p>
+      <p>
+        PCVR と Desktop を分けたいときや、Quest と Mobile を分けたいときに使います。
+      </p>
+    </section>
+
+    <section class="box">
+      <h2>主な用途</h2>
+      <ul>
+        <li>PCVR と Desktop を別の部屋へ振り分ける</li>
+        <li>Android ビルドで Quest単機系VR と Mobile を分ける</li>
+        <li>参加直後の視界切り替えを黒フェードで自然に見せる</li>
+        <li>Join / Respawn の両方に対応</li>
+        <li>設定漏れ時に保険用の移動先へ逃がす</li>
+        <li>リストに入れた名前は、DesktopでもPCVRとして扱える</li>
+      </ul>
+    </section>
+
+    <section class="box">
+      <h2>1. 判定ルール</h2>
+      <table>
+        <tr>
+          <th>Windows版で VR</th>
+          <td>PCVRユーザーの移動先 に移動</td>
+        </tr>
+        <tr>
+          <th>Windows版で 非VR</th>
+          <td>Desktopユーザーの移動先 に移動</td>
+        </tr>
+        <tr>
+          <th>Windows版で 非VR だがホワイトリスト一致</th>
+          <td>PCVRユーザーの移動先 に移動</td>
+        </tr>
+        <tr>
+          <th>Android版で Touch 入力</th>
+          <td>Mobileユーザーの移動先 に移動</td>
+        </tr>
+        <tr>
+          <th>Android版で VR かつ Touch ではない</th>
+          <td>Quest単機系VRユーザーの移動先 に移動</td>
+        </tr>
+        <tr>
+          <th>選ばれた移動先が None</th>
+          <td>指定がNoneの場合の移動先 に移動</td>
+        </tr>
+        <tr>
+          <th>保険先も None</th>
+          <td>移動せず安全停止。黒フェードを解除し、固定も解除して終了</td>
+        </tr>
+      </table>
+      <div class="note small">
+        ※「Quest単機系VR」は厳密な機種名判定ではなく、実装上は Android 上の VR 端末側をまとめた扱いです。
+      </div>
+    </section>
+
+    <section class="box">
+      <h2>3. Inspector 項目一覧</h2>
+      <table>
+        <tr>
+          <th>PCVRユーザーの移動先</th>
+          <td>Windows版で VR 判定になったユーザーの移動先です。</td>
+        </tr>
+        <tr>
+          <th>Desktopユーザーの移動先</th>
+          <td>Windows版で 非VR 判定になったユーザーの移動先です。</td>
+        </tr>
+        <tr>
+          <th>Quest単機系VRユーザーの移動先</th>
+          <td>Android版で VR 側と判定されたユーザーの移動先です。</td>
+        </tr>
+        <tr>
+          <th>Mobileユーザーの移動先</th>
+          <td>Mobileとして判定されたユーザーの移動先です。iOS / Android の両方を含む想定です。</td>
+        </tr>
+        <tr>
+          <th>指定がNoneの場合の移動先</th>
+          <td>本来の移動先が None のときに使う保険先です。設定漏れ時の事故防止用です。</td>
+        </tr>
+        <tr>
+          <th>Join / Respawn後の判定開始待機時間</th>
+          <td>参加直後またはリスポーン直後に、どれくらい待ってから判定を始めるかです。</td>
+        </tr>
+        <tr>
+          <th>再試行間隔</th>
+          <td>Player取得に失敗した場合の再試行間隔です。</td>
+        </tr>
+        <tr>
+          <th>最大再試行回数</th>
+          <td>Playerが取れない状態が続いたとき、何回まで再試行するかです。</td>
+        </tr>
+        <tr>
+          <th>Join時のフェードアウト時間</th>
+          <td>参加時に黒くなるまでの時間です。</td>
+        </tr>
+        <tr>
+          <th>テレポート後のフェードイン開始待機時間</th>
+          <td>テレポート後、少し待ってから黒を解除したいときに使います。</td>
+        </tr>
+        <tr>
+          <th>フェードイン時間</th>
+          <td>黒画面から元の画面へ戻る時間です。</td>
+        </tr>
+        <tr>
+          <th>デスクトップモードでもPCVRユーザーとして扱うリスト</th>
+          <td>プレイヤー名完全一致で、Desktopでも PCVR 側へ通したいユーザー名一覧です。</td>
+        </tr>
+        <tr>
+          <th>大文字小文字を無視して比較(非推奨)</th>
+          <td>リストに入れるプレイヤー名を比較するときに大文字小文字を無視します。誤一致の原因になりやすいため通常は OFF 推奨です。</td>
+        </tr>
+        <tr>
+          <th>判定中にローカルプレイヤーを一時固定する</th>
+          <td>振り分け中にプレイヤーが動かないように一時固定します。</td>
+        </tr>
+        <tr>
+          <th>Join時に最初から黒画面にする</th>
+          <td>Join直後から黒画面で始めたい場合に ON にします。</td>
+        </tr>
+        <tr>
+          <th>デバッグログを有効にする</th>
+          <td>Unity Console に判定ログを出したい場合に ON にします。</td>
+        </tr>
+        <tr>
+          <th>黒フェード用Image</th>
+          <td>画面全体を覆う黒い Image を指定します。フェード演出に使います。</td>
+        </tr>
+      </table>
+    </section>
+
+    <section class="box">
+      <h2>4. ギミック配置について</h2>
+      <p>
+        このギミックの一番親<strong>「プラットフォーム判定」</strong>は、必ず join するポイント、つまり <strong>VRCWorld と同じ座標</strong> に配置してください。
+      </p>
+    </section>
+
+    <section class="box">
+      <h2>5. ギミック内オブジェクトの「判定抜け防止コライダー」「判定時暗闇作成」について</h2>
+      <p>
+        判定時に必要な囲いで、場所も関係するため、<strong>このオブジェクトだけ動かすのは推奨しません。</strong>
+      </p>
+      <p>
+        仕組みがわからない方は、<strong>親オブジェクトを動かしてください。</strong>
+      </p>
+    </section>
+
+    <section class="box">
+      <h2>6. フェード用パネルについて</h2>
+      <p>
+        非常に大きく見えることがありますが、<strong>フェード用途では正常です。</strong>
+      </p>
+      <p>
+        そのままで問題はなく、下手に触ると暗転漏れが発生します。
+      </p>
+    </section>
+
+    <section class="box">
+      <h2>7. 設定例</h2>
+      <p><strong>Quest対応ゲームワールド寄りの例</strong></p>
+      <ul>
+        <li>PCVRユーザーの移動先 → メイン入口</li>
+        <li>Desktopユーザーの移動先 → Desktop隔離部屋</li>
+        <li>Quest単機系VRユーザーの移動先 → メイン入口</li>
+        <li>Mobileユーザーの移動先 → IOS/Android隔離部屋</li>
+        <li>指定がNoneの場合の移動先 → Desktop隔離部屋</li>
+      </ul>
+      <p class="small">など</p>
+    </section>
+  </div>
+</body>
+</html>
